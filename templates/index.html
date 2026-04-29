@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Məhsul Axtarış Sistemi</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; color: #333; }
+
+        header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white; padding: 20px 40px;
+            text-align: center;
+        }
+        header h1 { font-size: 28px; }
+        header p { opacity: 0.85; margin-top: 5px; }
+
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+
+        .card {
+            background: white; border-radius: 12px;
+            padding: 24px; margin-bottom: 24px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .card h2 { font-size: 18px; margin-bottom: 16px; color: #555; }
+
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .filter-group { display: flex; flex-direction: column; gap: 4px; }
+        .filter-group label { font-size: 13px; color: #777; }
+        .filter-group input,
+        .filter-group select {
+            padding: 8px 12px; border: 1px solid #ddd;
+            border-radius: 8px; font-size: 14px;
+            outline: none; transition: border 0.2s;
+        }
+        .filter-group input:focus,
+        .filter-group select:focus { border-color: #667eea; }
+
+        .checkbox-group {
+            display: flex; align-items: center;
+            gap: 8px; margin-top: 20px;
+        }
+        .checkbox-group input { width: 16px; height: 16px; }
+
+        .btn {
+            padding: 10px 24px; border: none;
+            border-radius: 8px; cursor: pointer;
+            font-size: 15px; font-weight: bold;
+            transition: opacity 0.2s;
+        }
+        .btn:hover { opacity: 0.85; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-danger  { background: #dc3545; color: white; font-size: 13px; padding: 6px 12px; }
+
+        .btn-row { display: flex; gap: 12px; margin-top: 16px; align-items: center; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        thead { background: #667eea; color: white; }
+        thead th { padding: 12px 10px; text-align: left; }
+        tbody tr:nth-child(even) { background: #f9f9f9; }
+        tbody tr:hover { background: #f0f0ff; }
+        tbody td { padding: 10px; border-bottom: 1px solid #eee; }
+
+        .badge {
+            padding: 3px 10px; border-radius: 20px;
+            font-size: 12px; font-weight: bold;
+        }
+        .badge-green { background: #d4edda; color: #155724; }
+        .badge-red   { background: #f8d7da; color: #721c24; }
+
+        .result-count {
+            font-size: 14px; color: #777;
+            margin-bottom: 12px;
+        }
+
+        .add-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        .add-form input, .add-form select {
+            padding: 8px 12px; border: 1px solid #ddd;
+            border-radius: 8px; font-size: 14px; outline: none;
+        }
+        .add-form input:focus { border-color: #28a745; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🛒 Məhsul Axtarış Sistemi</h1>
+</header>
+
+<div class="container">
+
+    <!-- Axtarış Filterləri -->
+    <div class="card">
+        <h2>🔍 Axtarış Filterləri</h2>
+        <form method="POST" action="/">
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Kateqoriya</label>
+                    <select name="category">
+                        <option value="">Hamısı</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}" {% if filters.get('category') == cat %}selected{% endif %}>
+                            {{ cat }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Brend</label>
+                    <select name="brand">
+                        <option value="">Hamısı</option>
+                        {% for b in brands %}
+                        <option value="{{ b }}" {% if filters.get('brand') == b %}selected{% endif %}>
+                            {{ b }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Min Qiymət (₼)</label>
+                    <input type="number" name="min_price" placeholder="0"
+                           value="{{ filters.get('min_price') or '' }}">
+                </div>
+                <div class="filter-group">
+                    <label>Max Qiymət (₼)</label>
+                    <input type="number" name="max_price" placeholder="99999"
+                           value="{{ filters.get('max_price') or '' }}">
+                </div>
+                <div class="filter-group">
+                    <label>Min Reytinq (0-5)</label>
+                    <input type="number" name="min_rating" step="0.1" min="0" max="5" placeholder="0"
+                           value="{{ filters.get('min_rating') or '' }}">
+                </div>
+                <div class="filter-group">
+                    <label>Rəng</label>
+                    <input type="text" name="color" placeholder="məs: qara"
+                           value="{{ filters.get('color') or '' }}">
+                </div>
+                <div class="filter-group">
+                    <label>Max Çəki (kq)</label>
+                    <input type="number" name="max_weight" step="0.1" placeholder="10"
+                           value="{{ filters.get('max_weight') or '' }}">
+                </div>
+                <div class="filter-group">
+                    <label>Açar söz</label>
+                    <input type="text" name="keyword" placeholder="məs: apple"
+                           value="{{ filters.get('keyword') or '' }}">
+                </div>
+            </div>
+            <div class="btn-row">
+                <label class="checkbox-group">
+                    <input type="checkbox" name="in_stock_only"
+                           {% if filters.get('in_stock_only') %}checked{% endif %}>
+                    Yalnız stokda olanlar
+                </label>
+                <button type="submit" class="btn btn-primary">🔍 Axtar</button>
+                <a href="/" class="btn" style="background:#eee;color:#333;">↺ Sıfırla</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Nəticələr -->
+    {% if results is not none %}
+    <div class="card">
+        <h2>📦 Nəticələr</h2>
+        <p class="result-count">{{ results|length }} məhsul tapıldı</p>
+        {% if results %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Ad</th>
+                    <th>Kateqoriya</th>
+                    <th>Brend</th>
+                    <th>Qiymət</th>
+                    <th>Reytinq</th>
+                    <th>Stok</th>
+                    <th>Rəng</th>
+                    <th>Çəki</th>
+                    <th>Sil</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in results %}
+                <tr>
+                    <td>{{ p.id }}</td>
+                    <td><strong>{{ p.name }}</strong></td>
+                    <td>{{ p.category }}</td>
+                    <td>{{ p.brand }}</td>
+                    <td>{{ "%.0f"|format(p.price) }}₼</td>
+                    <td>⭐ {{ p.rating }}</td>
+                    <td>
+                        {% if p.in_stock %}
+                        <span class="badge badge-green">Var</span>
+                        {% else %}
+                        <span class="badge badge-red">Yox</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ p.color or "-" }}</td>
+                    <td>{{ p.weight or "-" }} kq</td>
+                    <td>
+                        <a href="/delete/{{ p.id }}"
+                           onclick="return confirm('Silmək istəyirsiniz?')"
+                           class="btn btn-danger">Sil</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="color:#999; text-align:center; padding:20px">
+            ❌ Heç bir məhsul tapılmadı
+        </p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Məhsul Əlavə Et -->
+    <div class="card">
+        <h2>➕ Yeni Məhsul Əlavə Et</h2>
+        <form method="POST" acti
